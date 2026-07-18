@@ -92,6 +92,12 @@ func TestKubeAppFetcher_Get(t *testing.T) {
 			[]corev1.ServicePort{
 				{Port: 443, Name: "custom", Protocol: corev1.ProtocolTCP},
 			}),
+		newMockService("service8", "ns5", "", map[string]string{"test-label5": "testval5"}, map[string]string{
+			types.DiscoveryIconLabel: "slack",
+		},
+			[]corev1.ServicePort{
+				{Port: 42, Name: "http", Protocol: corev1.ProtocolTCP},
+			}),
 	}
 
 	apps := map[string]*types.AppV3{
@@ -222,6 +228,23 @@ func TestKubeAppFetcher_Get(t *testing.T) {
 				URI: "mcp+sse+https://service7.ns4.svc.cluster.local:443/sse",
 			},
 		},
+		"service8.app1": {
+			Kind:    "app",
+			Version: "v3",
+			Metadata: types.Metadata{
+				Name:        "service8-ns5-test-cluster",
+				Namespace:   "default",
+				Description: "Discovered application in Kubernetes cluster \"test-cluster\"",
+				Labels: map[string]string{
+					"test-label5":                "testval5",
+					types.KubernetesClusterLabel: "test-cluster",
+					types.AppIconLabel:           "slack",
+				},
+			},
+			Spec: types.AppSpecV3{
+				URI: "http://service8.ns5.svc.cluster.local:42",
+			},
+		},
 	}
 
 	tests := []struct {
@@ -321,6 +344,13 @@ func TestKubeAppFetcher_Get(t *testing.T) {
 			matcherNamespaces: []string{"ns4"},
 			matcherLabels:     types.Labels{"test-label4": []string{"testval4"}},
 			expected:          types.Apps{apps["service6.app1"], apps["service7.app1"]},
+		},
+		{
+			desc:              "Service with icon annotation",
+			services:          mockServices,
+			matcherNamespaces: []string{"ns5"},
+			matcherLabels:     types.Labels{"test-label5": []string{"testval5"}},
+			expected:          types.Apps{apps["service8.app1"]},
 		},
 		{
 			desc:              "Matching service with protocol checker",

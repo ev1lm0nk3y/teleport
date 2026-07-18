@@ -159,6 +159,49 @@ $ tctl create -f app.yaml
 
 </Tabs>
 
+## Custom application icons
+
+The Teleport Web UI shows a generic icon for each application by default.
+To help users identify applications at a glance, you can assign a
+recognizable icon by adding a `teleport.icon` label to the app resource with
+the name of a supported icon, such as `jenkins`, `slack`, or `gitlab`:
+
+```yaml
+kind: app
+version: v3
+metadata:
+  name: jenkins
+  labels:
+    teleport.icon: jenkins
+spec:
+  uri: http://localhost:8080
+```
+
+The same label works in the static `app_service.yaml` configuration under an
+app's `labels` field:
+
+```yaml
+app_service:
+  apps:
+  - name: "jenkins"
+    uri: "http://localhost:8080"
+    labels:
+      teleport.icon: "jenkins"
+```
+
+For the full list of supported icon names, see the `iconNames` export in
+`web/packages/design/src/ResourceIcon/resourceIconSpecs.ts` in the Teleport
+source tree. If you don't set this label, Teleport tries to guess an icon
+from the application's name. Set `teleport.icon` to `default` to opt out of
+icon guessing and use the generic icon instead.
+
+For Kubernetes apps enrolled through auto-discovery, you can set the same
+icon using the `teleport.dev/icon` Service annotation instead of a label. See
+[Kubernetes Apps Discovery
+Annotations](../auto-discovery/kubernetes-applications/reference.mdx#teleportdevicon).
+If a Kubernetes Service has both an explicit `teleport.icon` label and a
+`teleport.dev/icon` annotation set to different values, the label wins.
+
 ## CLI
 
 This section shows CLI commands relevant for application access.

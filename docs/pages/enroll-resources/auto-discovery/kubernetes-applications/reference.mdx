@@ -185,3 +185,26 @@ an application is served on a sub-path of an HTTP service.
 annotations:
   teleport.dev/path: "foo/bar"
 ```
+
+### `teleport.dev/icon`
+
+Sets the icon shown for the discovered app on the Web UI resources dashboard.
+The value must match the name of one of the icons available in the Web UI, or
+`default` to explicitly use the generic icon. This annotation is translated
+into the `teleport.icon` label on the resulting app resource. If the
+Kubernetes Service already has an explicit `teleport.icon` label, that label
+takes precedence and the annotation is ignored.
+
+```yaml
+annotations:
+  teleport.dev/icon: "slack"
+```
+
+<Admonition type="tip">
+
+The `teleport.icon` label also works directly on any app resource, not only
+ones created through Kubernetes auto-discovery. You can set it in a static
+`app_service.yaml` configuration or on a dynamic app resource created with
+`tctl create`.
+
+</Admonition>

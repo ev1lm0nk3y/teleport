@@ -35,7 +35,7 @@ export function guessAppIcon(resource: UnifiedResourceApp): ResourceIconName {
     // Allow opting out of a specific icon.
     return 'application';
   }
-  if (labelIconValue && resourceIconSpecs[labelIconValue]) {
+  if (labelIconValue && Object.hasOwn(resourceIconSpecs, labelIconValue)) {
     return labelIconValue as ResourceIconName;
   }
 
@@ -55,10 +55,10 @@ export function guessAppIcon(resource: UnifiedResourceApp): ResourceIconName {
   }
 
   // Try a direct lookup first.
-  if (resourceIconSpecs[app.name]) {
+  if (app.name && Object.hasOwn(resourceIconSpecs, app.name)) {
     return app.name as ResourceIconName;
   }
-  if (app.friendlyName && resourceIconSpecs[app.friendlyName]) {
+  if (app.friendlyName && Object.hasOwn(resourceIconSpecs, app.friendlyName)) {
     return app.friendlyName as ResourceIconName;
   }
 
