@@ -1034,6 +1034,15 @@ const (
 	DiscoveryPublicAddr = TeleportNamespace + "/public-addr"
 	// DiscoveryDescription specifies the description for a discovered app created from a Kubernetes service.
 	DiscoveryDescription = TeleportNamespace + "/description"
+	// DiscoveryIconLabel specifies the icon for a discovered app created from a Kubernetes service.
+	// The value is copied verbatim into AppIconLabel on the resulting app resource.
+	DiscoveryIconLabel = TeleportNamespace + "/icon"
+
+	// AppIconLabel is a resource label that specifies which icon the Web UI
+	// should display for an application on the resources dashboard. The value
+	// is either the name of a known icon (see web/packages/design/src/ResourceIcon)
+	// or "default" to explicitly opt out and use the generic icon.
+	AppIconLabel = "teleport.icon"
 	// IACToolLabel is a resource metadata label that identifies which infrastructure-as-code tool created the resource.
 	IACToolLabel = TeleportNamespace + "/iac-tool"
 	// IACToolTerraform identifies that a IAC tool is Terraform.

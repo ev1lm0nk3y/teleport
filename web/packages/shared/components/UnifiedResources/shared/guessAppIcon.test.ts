@@ -76,6 +76,45 @@ const testCases: { name: string; app: App; expectedIcon: string }[] = [
     expectedIcon: 'application',
   },
   {
+    name: 'label value of a prototype-inherited key does not fall through as an icon match',
+    app: makeApp({
+      name: 'no-match',
+      labels: [{ name: 'teleport.icon', value: 'constructor' }],
+    }),
+    expectedIcon: 'application',
+  },
+  {
+    name: '__proto__ label value does not fall through as an icon match',
+    app: makeApp({
+      name: 'no-match',
+      labels: [{ name: 'teleport.icon', value: '__proto__' }],
+    }),
+    expectedIcon: 'application',
+  },
+  {
+    name: 'app name equal to a prototype-inherited key does not match as an icon',
+    app: makeApp({
+      name: 'constructor',
+    }),
+    expectedIcon: 'application',
+  },
+  {
+    name: 'label value not a known icon falls through to fuzzy name matching',
+    app: makeApp({
+      name: 'Google Analytics',
+      labels: [{ name: 'teleport.icon', value: 'not-a-real-icon' }],
+    }),
+    expectedIcon: 'googleanalytics',
+  },
+  {
+    name: 'label value not a known icon and no name match falls back to generic',
+    app: makeApp({
+      name: 'no-match',
+      labels: [{ name: 'teleport.icon', value: 'not-a-real-icon' }],
+    }),
+    expectedIcon: 'application',
+  },
+  {
     name: 'no matches',
     app: makeApp({
       name: 'no-match',
@@ -83,11 +122,85 @@ const testCases: { name: string; app: App; expectedIcon: string }[] = [
     expectedIcon: 'application',
   },
   {
+    name: 'aws console app',
+    app: makeApp({
+      name: 'aws-console',
+      awsConsole: true,
+    }),
+    expectedIcon: 'awsidentityandaccessmanagementiam',
+  },
+  {
+    name: 'aws console app with quicksight in the name',
+    app: makeApp({
+      name: 'AWS QuickSight',
+      awsConsole: true,
+    }),
+    expectedIcon: 'awsquicksight',
+  },
+  {
+    name: 'aws console app with quick suite in the name',
+    app: makeApp({
+      name: 'AWS Quick Suite',
+      awsConsole: true,
+    }),
+    expectedIcon: 'awsquicksight',
+  },
+  {
+    name: 'aws-ic-account subKind',
+    app: makeApp({
+      name: 'aws-iam-ic-account',
+      subKind: 'aws_ic_account',
+    }),
+    expectedIcon: 'awsaccount',
+  },
+  {
     name: 'generic match, if exact sub brand does not match',
     app: makeApp({
       name: 'Something MicroSoft and stuff',
     }),
     expectedIcon: 'microsoft',
+  },
+  {
+    name: 'fuzzy match adobe sub brand - creative cloud',
+    app: makeApp({
+      name: 'Adobe Creative Cloud',
+    }),
+    expectedIcon: 'adobecreativecloud',
+  },
+  {
+    name: 'fuzzy match atlassian sub brand - bitbucket',
+    app: makeApp({
+      name: 'Atlassian Bitbucket',
+    }),
+    expectedIcon: 'atlassianbitbucket',
+  },
+  {
+    name: 'fuzzy match google sub brand - drive',
+    app: makeApp({
+      name: 'Google Drive',
+    }),
+    expectedIcon: 'googledrive',
+  },
+  {
+    name: 'fuzzy match microsoft sub brand - teams',
+    app: makeApp({
+      name: 'Microsoft Teams',
+    }),
+    expectedIcon: 'microsoftteams',
+  },
+  {
+    name: 'fuzzy match gcp',
+    app: makeApp({
+      name: 'Our GCP Project',
+    }),
+    expectedIcon: 'googlecloud',
+  },
+  {
+    name: 'fuzzy match azure',
+    app: makeApp({
+      name: 'Company Azure',
+    }),
+    expectedIcon: 'azure',
   },
   {
     name: 'match by name with paranthesis and brackets',

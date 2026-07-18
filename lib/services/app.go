@@ -521,7 +521,7 @@ func NewApplicationFromKubeService(service corev1.Service, clusterName, protocol
 		return nil, trace.Wrap(err, "could not create app name for the service")
 	}
 
-	labels, err := getAppLabels(service.GetLabels(), clusterName)
+	labels, err := getAppLabels(service.GetLabels(), service.GetAnnotations(), clusterName)
 	if err != nil {
 		return nil, trace.Wrap(err, "could not get labels for the service")
 	}
@@ -621,8 +621,15 @@ func getAppName(serviceName, namespace, clusterName, portName, nameAnnotation st
 	return fmt.Sprintf("%s-%s-%s", serviceName, namespace, clusterName), nil
 }
 
-func getAppLabels(serviceLabels map[string]string, clusterName string) (map[string]string, error) {
-	result := make(map[string]string, len(serviceLabels)+1)
+// maxAppIconLabelLength caps the length allowed for a teleport.icon label
+// value derived from the teleport.dev/icon annotation. Real icon names
+// (design/src/ResourceIcon/resourceIconSpecs.ts) are all well under this;
+// the cap exists to reject oversized/malformed annotation values before they
+// reach the label, the web UI, and audit logs.
+const maxAppIconLabelLength = 64
+
+func getAppLabels(serviceLabels, serviceAnnotations map[string]string, clusterName string) (map[string]string, error) {
+	result := make(map[string]string, len(serviceLabels)+2)
 
 	for k, v := range serviceLabels {
 		if !types.IsValidLabelKey(k) {
@@ -633,7 +640,36 @@ func getAppLabels(serviceLabels map[string]string, clusterName string) (map[stri
 	}
 	result[types.KubernetesClusterLabel] = clusterName
 
+	// An explicit teleport.icon label (set directly on the Kubernetes Service,
+	// same as on any other app resource) always wins over the annotation, so
+	// that a Service that already relied on the label keeps behaving exactly
+	// as it did before the teleport.dev/icon annotation existed. The
+	// annotation only fills in the icon when no label already set it.
+	if _, hasIconLabel := result[types.AppIconLabel]; !hasIconLabel {
+		if icon := serviceAnnotations[types.DiscoveryIconLabel]; icon != "" && isValidAppIconLabelValue(icon) {
+			result[types.AppIconLabel] = icon
+		}
+	}
+
 	return result, nil
+}
+
+// isValidAppIconLabelValue reports whether v is a reasonable value for the
+// teleport.icon label: short, and made up of printable ASCII characters
+// only. This rejects control characters, null bytes, and oversized
+// annotation values rather than let them flow through into the label
+// unchecked; a bad value is skipped rather than rejecting the whole app, so
+// a cosmetic misconfiguration can't take down app discovery.
+func isValidAppIconLabelValue(v string) bool {
+	if len(v) == 0 || len(v) > maxAppIconLabelLength {
+		return false
+	}
+	for _, r := range v {
+		if r < 0x20 || r > 0x7e {
+			return false
+		}
+	}
+	return true
 }
 
 var (

@@ -979,6 +979,7 @@ headers:
 func TestGetAppLabels(t *testing.T) {
 	tests := []struct {
 		labels      map[string]string
+		annotations map[string]string
 		clusterName string
 		expected    map[string]string
 	}{
@@ -992,10 +993,70 @@ func TestGetAppLabels(t *testing.T) {
 			clusterName: "cluster2",
 			expected:    map[string]string{"label1": "value1", "label2": "value2", types.KubernetesClusterLabel: "cluster2"},
 		},
+		{
+			labels:      map[string]string{"label1": "value1"},
+			annotations: map[string]string{types.DiscoveryIconLabel: "slack"},
+			clusterName: "cluster1",
+			expected:    map[string]string{"label1": "value1", types.KubernetesClusterLabel: "cluster1", types.AppIconLabel: "slack"},
+		},
+		{
+			labels:      map[string]string{"label1": "value1"},
+			annotations: map[string]string{types.DiscoveryIconLabel: "default"},
+			clusterName: "cluster1",
+			expected:    map[string]string{"label1": "value1", types.KubernetesClusterLabel: "cluster1", types.AppIconLabel: "default"},
+		},
+		{
+			labels:      map[string]string{"label1": "value1"},
+			annotations: map[string]string{},
+			clusterName: "cluster1",
+			expected:    map[string]string{"label1": "value1", types.KubernetesClusterLabel: "cluster1"},
+		},
+		{
+			// An explicit teleport.icon label wins over the teleport.dev/icon
+			// annotation when both are set.
+			labels: map[string]string{
+				"label1":           "value1",
+				types.AppIconLabel: "gitlab",
+			},
+			annotations: map[string]string{types.DiscoveryIconLabel: "slack"},
+			clusterName: "cluster1",
+			expected: map[string]string{
+				"label1":                     "value1",
+				types.KubernetesClusterLabel: "cluster1",
+				types.AppIconLabel:           "gitlab",
+			},
+		},
+		{
+			// An oversized annotation value is skipped rather than passed
+			// through to the label.
+			labels:      map[string]string{"label1": "value1"},
+			annotations: map[string]string{types.DiscoveryIconLabel: strings.Repeat("a", maxAppIconLabelLength+1)},
+			clusterName: "cluster1",
+			expected:    map[string]string{"label1": "value1", types.KubernetesClusterLabel: "cluster1"},
+		},
+		{
+			// An annotation value containing control characters is skipped.
+			labels:      map[string]string{"label1": "value1"},
+			annotations: map[string]string{types.DiscoveryIconLabel: "slack\x00\n<script>"},
+			clusterName: "cluster1",
+			expected:    map[string]string{"label1": "value1", types.KubernetesClusterLabel: "cluster1"},
+		},
+		{
+			// A normal, short annotation value still passes through
+			// unchanged.
+			labels:      map[string]string{"label1": "value1"},
+			annotations: map[string]string{types.DiscoveryIconLabel: "outreach.io"},
+			clusterName: "cluster1",
+			expected: map[string]string{
+				"label1":                     "value1",
+				types.KubernetesClusterLabel: "cluster1",
+				types.AppIconLabel:           "outreach.io",
+			},
+		},
 	}
 
 	for _, tt := range tests {
-		result, err := getAppLabels(tt.labels, tt.clusterName)
+		result, err := getAppLabels(tt.labels, tt.annotations, tt.clusterName)
 		require.NoError(t, err)
 
 		require.Equal(t, tt.expected, result)
